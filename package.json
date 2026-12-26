@@ -5,9 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "build": "vite build",
+    "build": "npm run test && npm run check:api && vite build",
     "preview": "vite preview",
-    "test": "node --test api/_lib/*.test.js"
+    "test": "node --test api/_lib/*.test.js",
+    "check:api": "node scripts/check-api.js"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",
