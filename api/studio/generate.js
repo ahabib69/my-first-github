@@ -30,6 +30,9 @@ export default async function handler(req, res) {
     });
   }
 
+  const access = await authorizePlatformAction(db, user, 'api.generate');
+  if (!access.ok) return json(res, access.status, { error: access.error, message: access.message });
+
   const system = [
     'Return ONLY valid JSON with keys name,title,description,method,input_schema,output_schema,execution_mode,prompt_template,guardrails,retries.',
     'Generate a production API contract, not source code. Do not emit JavaScript, Python, shell, SQL, or executable code.',
@@ -116,9 +119,6 @@ export default async function handler(req, res) {
     retries: Math.min(2, Math.max(0, Number(spec.retries) || 1))
   };
   const digest = createHash('sha256').update(JSON.stringify(spec)).digest('hex');
-
-  const access = await authorizePlatformAction(db, user, 'api.generate');
-  if (!access.ok) return json(res, access.status, { error: access.error, message: access.message });
 
   const { data: api, error: apiError } = await db.from('cs_platform_apis').insert({
     owner_id: user.id,
