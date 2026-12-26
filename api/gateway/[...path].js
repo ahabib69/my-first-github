@@ -1,6 +1,7 @@
 import { publicDb, cors, json } from '../_lib/db.js';
 import { hashKey, decryptSecret } from '../_lib/crypto.js';
 import { catalog } from '../providers.js';
+import { catchAllSegments } from '../_lib/routes.js';
 
 export const config = { api: { bodyParser: { sizeLimit: '1mb' } } };
 
@@ -10,7 +11,7 @@ export default async function handler(req, res) {
   const started = Date.now();
   const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
   if (!token) return json(res, 401, { error: 'Gateway API key required' });
-  const provider = String(req.query.path?.[0] || req.headers['x-cryptic-provider'] || '');
+  const provider = String(catchAllSegments(req, 'gateway')[0] || req.headers['x-cryptic-provider'] || '');
   const cfg = catalog[provider];
   if (!cfg) return json(res, 400, { error: 'Unknown provider. Use openrouter, groq, google or openai.' });
 
