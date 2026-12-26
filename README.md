@@ -17,7 +17,7 @@ npm run build
 ```
 
 ## Required Supabase migration
-Apply `supabase/migrations/202612260001_gateway.sql` to a dedicated Supabase project before enabling production access. The migration creates profile, API-key, provider-vault and request-log tables, adds indexes, enables RLS, revokes direct client access and creates the auth profile trigger.
+Apply `supabase/migrations/202612260001_gateway.sql` to a dedicated Supabase project before enabling production access. The migration creates profile, API-key, provider-vault and request-log tables, adds indexes, enables RLS, grants only required columns, and exposes narrowly scoped security-definer RPCs for gateway key resolution, usage recording, health and owner-scoped provider tests.
 
 ## Required Vercel environment variables
 Set the following for Production, Preview and Development as appropriate:
@@ -25,7 +25,6 @@ Set the following for Production, Preview and Development as appropriate:
 - `VITE_SUPABASE_ANON_KEY`: Supabase publishable/anon key (public frontend configuration)
 - `SUPABASE_URL`: same project URL (server-side)
 - `SUPABASE_ANON_KEY`: publishable/anon key (server-side user JWT validation)
-- `SUPABASE_SERVICE_ROLE_KEY`: Supabase service-role secret; server only, never use a VITE_ prefix
 - `MASTER_ENCRYPTION_KEY`: 32 random bytes encoded as 64 hex characters; server only, keep stable and back it up securely
 - `ALLOWED_ORIGIN`: exact deployed frontend origin, e.g. `https://cryptic-asad-gateway.vercel.app`
 
