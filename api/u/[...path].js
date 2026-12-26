@@ -3,6 +3,7 @@ import { publicDb, cors, json } from '../_lib/db.js';
 import { decryptSecret } from '../_lib/crypto.js';
 import { catalog } from '../providers.js';
 import { validateJsonSchema } from '../_lib/schema.js';
+import { catchAllSegments } from '../_lib/routes.js';
 
 export const config = { api: { bodyParser: { sizeLimit: '1mb' } } };
 const hash = value => createHash('sha256').update(value).digest('hex');
@@ -97,7 +98,7 @@ export default async function handler(req, res) {
   if (cors(req, res)) return;
   if (!['POST', 'GET'].includes(req.method)) return json(res, 405, { error: 'Method not allowed' });
   const started = Date.now();
-  const slug = String(req.query.path?.[0] || '');
+  const slug = catchAllSegments(req, 'u')[0] || '';
   if (!slug) return json(res, 404, { error: 'API slug required' });
   const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
   if (!token) return json(res, 401, { error: 'Authorization: Bearer sk_live_<48 hex> required' });
