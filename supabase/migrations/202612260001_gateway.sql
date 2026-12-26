@@ -50,3 +50,12 @@ begin
 end; $$;
 revoke all on function public.record_gateway_request(uuid,uuid,text,text,integer,integer,text) from public;
 grant execute on function public.record_gateway_request(uuid,uuid,text,text,integer,integer,text) to anon,authenticated;
+
+create or replace function public.get_provider_credential_for_test(p_id uuid)
+returns table(provider text,secret_ciphertext text)
+language sql security definer set search_path=public as $$
+ select p.provider,p.secret_ciphertext from public.provider_credentials p
+ where p.id=p_id and p.user_id=auth.uid() and p.deleted_at is null limit 1
+$$;
+revoke all on function public.get_provider_credential_for_test(uuid) from public;
+grant execute on function public.get_provider_credential_for_test(uuid) to authenticated;
