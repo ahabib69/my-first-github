@@ -50,3 +50,8 @@ Supabase Auth performs password hashing and session issuance. Vercel runs the AP
 - This MVP supports OpenAI-compatible chat-completions requests for OpenRouter, Groq and OpenAI, plus text generation via Google Gemini `generateContent`.
 - Streaming responses, per-key scopes, billing/subscriptions, provider credential rotation history, organization/team workspaces and admin moderation are not included.
 - Provider credentials are stored encrypted at rest in Postgres, but Supabase database-level encryption and backups remain the underlying storage provider's responsibility.
+
+
+## Production backend
+
+The gateway stores its isolated data in `cs_gateway_*` tables inside the configured Supabase project. It does not modify the host application's existing tables. Configure `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `MASTER_ENCRYPTION_KEY` (64 hex characters), and `ALLOWED_ORIGIN` in Vercel. Provider inference is BYOK: users supply their own provider credentials; hosting is designed for free tiers.
