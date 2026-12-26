@@ -1,0 +1,17 @@
+create extension if not exists pgcrypto;
+create table if not exists public.profiles(id uuid primary key references auth.users(id) on delete cascade,email text,created_at timestamptz not null default now());
+create table if not exists public.api_keys(id uuid primary key default gen_random_uuid(),user_id uuid not null references auth.users(id) on delete cascade,name text not null check(length(name) between 1 and 64),prefix text not null,key_hash text not null unique,created_at timestamptz not null default now(),last_used_at timestamptz,revoked_at timestamptz);
+create index if not exists api_keys_user_idx on public.api_keys(user_id);
+create table if not exists public.provider_credentials(id uuid primary key default gen_random_uuid(),user_id uuid not null references auth.users(id) on delete cascade,provider text not null check(provider in ('openrouter','groq','google','openai')),label text not null,secret_ciphertext text not null,created_at timestamptz not null default now(),updated_at timestamptz not null default now(),deleted_at timestamptz);
+create index if not exists provider_credentials_user_idx on public.provider_credentials(user_id,provider);
+create table if not exists public.request_logs(id uuid primary key default gen_random_uuid(),user_id uuid not null references auth.users(id) on delete cascade,api_key_id uuid references public.api_keys(id) on delete set null,provider text not null,endpoint text not null,status_code integer not null,latency_ms integer not null,created_at timestamptz not null default now(),error_code text);
+create index if not exists request_logs_user_created_idx on public.request_logs(user_id,created_at desc);
+alter table public.profiles enable row level security;
+alter table public.api_keys enable row level security;
+alter table public.provider_credentials enable row level security;
+alter table public.request_logs enable row level security;
+revoke all on public.profiles,public.api_keys,public.provider_credentials,public.request_logs from anon,authenticated;
+grant all on public.profiles,public.api_keys,public.provider_credentials,public.request_logs to service_role;
+create or replace function public.handle_new_user() returns trigger language plpgsql security definer set search_path=public as $$ begin insert into public.profiles(id,email) values(new.id,new.email) on conflict(id) do update set email=excluded.email; return new; end; $$;
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created after insert on auth.users for each row execute procedure public.handle_new_user();
