@@ -12,7 +12,7 @@ export default async function handler(req,res){
  if(!owner&&!(profile?.plan_active&&profile?.plan_expires_at&&new Date(profile.plan_expires_at)>new Date())&&!(profile?.token_credits>0))return json(res,402,{error:'PAYMENT_REQUIRED',message:'Activate Basic/Pro or earn token credits.'});
  const {data:providers}=await db.from('cs_gateway_provider_credentials').select('id,provider').eq('user_id',user.id).is('deleted_at',null).limit(5);
  if(!providers?.length)return json(res,424,{error:'MODEL_PROVIDER_REQUIRED',message:'Connect a provider in Providers. Free-tier models work when supported by that provider.'});
- const system='Return ONLY JSON with keys name,title,description,method,input_schema,output_schema,execution_mode,prompt_template,model,guardrails,retries. Use JSON Schema objects. method GET or POST. execution_mode llm_workflow,code_handler,hybrid. Do not emit code. name lowercase kebab-case.';
+ const system='Return ONLY JSON with keys name,title,description,method,input_schema,output_schema,execution_mode,handler,prompt_template,model,guardrails,retries. Use JSON Schema objects. method GET or POST. execution_mode llm_workflow,code_handler,hybrid. For code_handler set handler.operation to exactly one of echo,uppercase,lowercase,slugify,word_count,reverse. Do not emit executable code. name lowercase kebab-case.';
  let spec,providerUsed;
  for(const p of providers){try{
   const {data:d,error}=await db.rpc('cs_gateway_get_provider_for_test',{p_id:p.id});const c=Array.isArray(d)?d[0]:d;if(error||!c)continue;const key=decryptSecret(c.secret_ciphertext),cfg=catalog[p.provider];if(!cfg)continue;
