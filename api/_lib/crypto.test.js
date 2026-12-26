@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import{newApiKey,hashKey,encryptSecret,decryptSecret}from'./crypto.js';
+test('API keys are random, prefixed and hashable',()=>{const a=newApiKey(),b=newApiKey();assert.match(a.secret,/^sk_cryptic_[a-f0-9]{64}$/);assert.equal(a.hash,hashKey(a.secret));assert.notEqual(a.hash,b.hash)});
+test('provider credentials round-trip with authenticated encryption',()=>{process.env.MASTER_ENCRYPTION_KEY='0123456789abcdef'.repeat(4);const secret='provider-secret-example';const encrypted=encryptSecret(secret);assert.notEqual(encrypted,secret);assert.equal(decryptSecret(encrypted),secret);assert.throws(()=>decryptSecret(encrypted.slice(0,-4)+'AAAA'))});
