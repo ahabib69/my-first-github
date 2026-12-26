@@ -1,0 +1,2 @@
+import {cors,json,adminDb} from './_lib/db.js';
+export default async function handler(req,res){if(cors(req,res))return;if(req.method!=='GET')return json(res,405,{error:'Method not allowed'});try{const db=adminDb();const {error}=await db.from('api_keys').select('id').limit(1);if(error)throw error;return json(res,200,{ok:true,service:'cryptic-asad-gateway',database:'connected',timestamp:new Date().toISOString()})}catch(e){return json(res,503,{ok:false,error:'Service configuration or database unavailable'})}}
