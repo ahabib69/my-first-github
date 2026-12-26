@@ -1,21 +1,53 @@
 # CrypticAsad Gateway
 
-A dark, responsive API gateway owner-console starter for API key management, provider BYOK, products, usage and documentation.
+Secure API gateway dashboard and Vercel serverless API.
 
-## Run locally
+## Stack
+- React + Vite dashboard
+- Supabase Auth for registration, password hashing, email confirmation and sessions
+- Supabase Postgres for persistent API keys, encrypted provider credentials and request logs
+- Vercel Node.js functions for authenticated management APIs and upstream provider proxying
 
+## Local development
 ```bash
 npm install
 npm run dev
+npm test
+npm run build
 ```
 
-## Current implementation status
+## Required Supabase migration
+Apply `supabase/migrations/202612260001_gateway.sql` to a dedicated Supabase project before enabling production access. The migration creates profile, API-key, provider-vault and request-log tables, adds indexes, enables RLS, revokes direct client access and creates the auth profile trigger.
 
-- Responsive React/Vite dashboard and navigation: implemented.
-- Browser-only demo key generation: implemented using Web Crypto SHA-256. The raw key exists only in browser memory for this demo.
-- Persistent key storage, authenticated server-side key verification, provider secret vault, live upstream proxying, rate limits, billing, and request analytics: **not yet implemented**.
-- Do not use generated demo keys for production. Do not enter provider secrets in this frontend.
+## Required Vercel environment variables
+Set the following for Production, Preview and Development as appropriate:
+- `VITE_SUPABASE_URL`: Supabase project URL (public frontend configuration)
+- `VITE_SUPABASE_ANON_KEY`: Supabase publishable/anon key (public frontend configuration)
+- `SUPABASE_URL`: same project URL (server-side)
+- `SUPABASE_ANON_KEY`: publishable/anon key (server-side user JWT validation)
+- `SUPABASE_SERVICE_ROLE_KEY`: Supabase service-role secret; server only, never use a VITE_ prefix
+- `MASTER_ENCRYPTION_KEY`: 32 random bytes encoded as 64 hex characters; server only, keep stable and back it up securely
+- `ALLOWED_ORIGIN`: exact deployed frontend origin, e.g. `https://cryptic-asad-gateway.vercel.app`
 
-## Production architecture next
+Redeploy after setting environment variables. Do not commit secrets to Git.
 
-Add a persistent database (e.g. Supabase/Postgres), server-side hashed key storage, owner authentication/authorization, encrypted provider credentials, rate limiting, audit logs, and a backend gateway proxy. Deploy the frontend to Vercel and the API service to a suitable server runtime. Provider API usage may incur charges; owner access can be fee-free at the platform layer but cannot eliminate upstream provider costs.
+## API
+- `GET /api/health`
+- `GET|POST|DELETE /api/keys` (Supabase user session)
+- `GET|POST|PATCH|DELETE /api/providers` (Supabase user session)
+- `POST /api/providers/test` (tests the saved credential against the real provider)
+- `GET /api/usage` (Supabase user session)
+- `POST /api/gateway/openrouter`
+- `POST /api/gateway/groq`
+- `POST /api/gateway/google`
+- `POST /api/gateway/openai`
+
+Gateway requests use `Authorization: Bearer sk_cryptic_...`. The key is SHA-256 hashed before persistence; provider credentials use AES-256-GCM encryption. Gateway calls are forwarded to the selected provider and upstream responses/status codes are returned. Request metadata is recorded without storing prompt bodies or secrets. Per-user rate limiting is 60 requests per minute based on persisted request logs.
+
+## Operational and billing notes
+Supabase Auth performs password hashing and session issuance. Vercel runs the API functions. Provider inference is not free: users supply their own provider credentials and pay the provider directly. Platform owner fee policy does not waive Supabase/Vercel/provider usage charges. Keep the encryption key backed up; losing it makes saved provider credentials unrecoverable.
+
+## Scope and limitations
+- This MVP supports OpenAI-compatible chat-completions requests for OpenRouter, Groq and OpenAI, plus text generation via Google Gemini `generateContent`.
+- Streaming responses, per-key scopes, billing/subscriptions, provider credential rotation history, organization/team workspaces and admin moderation are not included.
+- Provider credentials are stored encrypted at rest in Postgres, but Supabase database-level encryption and backups remain the underlying storage provider's responsibility.
