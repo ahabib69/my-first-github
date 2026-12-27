@@ -32,6 +32,9 @@ Redeploy after setting environment variables. Do not commit secrets to Git.
 
 ## API
 - `GET /api/health`
+- `GET /v1/models` (OpenAI-compatible model discovery; requires a gateway API key)
+- `POST /v1/chat/completions` (OpenAI-compatible chat completions; use `qwen/qwen3-235b-a22b` for the configured OpenRouter Qwen route; set `stream:false`)
+
 - `GET|POST|DELETE /api/keys` (Supabase user session)
 - `GET|POST|PATCH|DELETE /api/providers` (Supabase user session)
 - `POST /api/providers/test` (tests the saved credential against the real provider)
