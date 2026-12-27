@@ -16,7 +16,7 @@ const modelCatalog = {
 
 function bearer(req) {
   const value = String(req.headers.authorization || '');
-  return value.match(/^Bearer\\s+(.+)$/i)?.[1]?.trim() || '';
+  return value.match(/^Bearer\s+(.+)$/i)?.[1]?.trim() || '';
 }
 
 async function resolveKey(db, token, provider) {
@@ -118,7 +118,7 @@ export default async function handler(req, res) {
     headers[cfg.auth_header] = cfg.auth_prefix + secret;
     const prompt = (Array.isArray(body.messages) ? body.messages : [])
       .map(message => String(message.role || 'user') + ': ' + (typeof message.content === 'string' ? message.content : JSON.stringify(message.content)))
-      .join('\\n');
+      .join('\n');
     payload = { contents: [{ parts: [{ text: prompt }] }] };
   } else {
     target = cfg.base_url + '/chat/completions';
