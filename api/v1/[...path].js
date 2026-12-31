@@ -26,7 +26,14 @@ const modelCatalog = {
     'google:gemini-2.5-flash',
     'google:gemini-2.5-pro',
     'google:gemini-2.0-flash'
-  ]
+  ],
+  deepseek: ['deepseek:deepseek-chat','deepseek:deepseek-reasoner'],
+  mistral: ['mistral:mistral-small-latest','mistral:mistral-large-latest','mistral:codestral-latest'],
+  together: ['together:meta-llama/Llama-3.3-70B-Instruct-Turbo','together:Qwen/Qwen2.5-72B-Instruct-Turbo'],
+  fireworks: ['fireworks:accounts/fireworks/models/llama-v3p3-70b-instruct','fireworks:accounts/fireworks/models/qwen2p5-72b-instruct'],
+  cerebras: ['cerebras:llama-3.3-70b','cerebras:qwen-3-32b'],
+  xai: ['xai:grok-3-mini','xai:grok-2'],
+  perplexity: ['perplexity:sonar','perplexity:sonar-pro']
 };
 const listModels = providers => providers.flatMap(provider =>
   (modelCatalog[provider] || []).map(id => ({
@@ -64,6 +71,9 @@ function providerForModel(model) {
   if (value.startsWith('groq:')) return { provider: 'groq', model: value.slice(5) };
   if (value.startsWith('openai:')) return { provider: 'openai', model: value.slice(7) };
   if (value.startsWith('google:')) return { provider: 'google', model: value.slice(7) };
+  for (const provider of ['deepseek','mistral','together','fireworks','cerebras','xai','perplexity']) {
+    if (value.startsWith(provider + ':')) return { provider, model: value.slice(provider.length + 1) };
+  }
   return { provider: 'openrouter', model: value };
 }
 
