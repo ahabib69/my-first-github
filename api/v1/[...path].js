@@ -7,12 +7,32 @@ export const config = { api: { bodyParser: { sizeLimit: '1mb' } } };
 
 const modelCatalog = {
   openrouter: [
-    { id: 'qwen/qwen3-235b-a22b', object: 'model', created: 1798300000, owned_by: 'openrouter' }
+    'qwen/qwen3-235b-a22b',
+    'deepseek/deepseek-chat',
+    'openai/gpt-4o-mini',
+    'google/gemini-2.5-flash'
   ],
-  groq: [],
-  openai: [],
-  google: []
+  groq: [
+    'groq:llama-3.3-70b-versatile',
+    'groq:openai/gpt-oss-120b',
+    'groq:openai/gpt-oss-20b'
+  ],
+  openai: [
+    'openai:gpt-4.1',
+    'openai:gpt-4.1-mini',
+    'openai:gpt-4o-mini'
+  ],
+  google: [
+    'google:gemini-2.5-flash',
+    'google:gemini-2.5-pro',
+    'google:gemini-2.0-flash'
+  ]
 };
+const listModels = providers => providers.flatMap(provider =>
+  (modelCatalog[provider] || []).map(id => ({
+    id, object: 'model', created: Math.floor(Date.now() / 1000), owned_by: provider
+  }))
+);
 
 function bearer(req) {
   const value = String(req.headers.authorization || '');
@@ -72,16 +92,10 @@ export default async function handler(req, res) {
   catch { return json(res, 503, { error: { message: 'Gateway database is not configured', type: 'server_error' } }); }
 
   if (req.method === 'GET' && route === 'models') {
-    const models = [];
-    let authorized = false;
-    for (const provider of Object.keys(catalog)) {
-      const key = await resolveKey(db, token, provider);
-      if (!key) continue;
-      authorized = true;
-      models.push(...(modelCatalog[provider] || []));
-    }
-    if (!authorized) return json(res, 401, { error: { message: 'Invalid API key or no provider configured', type: 'authentication_error' } });
-    return json(res, 200, { object: 'list', data: models });
+    const { data, error } = await db.rpc('cs_gateway_list_providers', { p_hash: hashKey(token) });
+    const providers = Array.isArray(data) ? data.map(item => item.provider) : [];
+    if (error || !providers.length) return json(res, 401, { error: { message: 'Invalid API key, no approved access, or no provider configured', type: 'authentication_error' } });
+    return json(res, 200, { object: 'list', data: listModels(providers) });
   }
 
   if (req.method !== 'POST' || route !== 'chat/completions') {
