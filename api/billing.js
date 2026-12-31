@@ -6,16 +6,14 @@ export default async function handler(req, res) {
   if (!user) return json(res, 401, { error: 'Authentication required' });
   const db = userDb(req);
   if (req.method === 'GET') {
-    const [{ data: billing, error: billingError }, { data: payments, error: paymentError }, { data: profile }] = await Promise.all([
+    const [{ data: billing, error: billingError }, { data: payments, error: paymentError }, { data: profile, error: profileError }] = await Promise.all([
       db.rpc('cs_gateway_public_billing'),
       db.from('cs_gateway_payment_requests')
         .select('id,plan_id,amount_bdt,payment_method,sender_number,transaction_id,status,created_at')
         .eq('user_id', user.id).order('created_at', { ascending: false }).limit(20),
-      db.from('cs_platform_users')
-        .select('plan,plan_active,plan_expires_at,token_credits,plan_credits_remaining,free_approved,suspended')
-        .eq('id', user.id).maybeSingle()
+      db.rpc('cs_gateway_my_access')
     ]);
-    if (billingError || paymentError) return json(res, 500, { error: 'Could not load billing information' });
+    if (billingError || paymentError || profileError) return json(res, 500, { error: 'Could not load billing information' });
     return json(res, 200, { billing, payments: payments || [], profile: profile || null });
   }
   if (req.method === 'POST') {
